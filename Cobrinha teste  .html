@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cobrinha Clássica</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #111;
+      color: #0f0;
+      font-family: monospace;
+    }
+    canvas {
+      background: #000;
+      border: 2px solid #0f0;
+    }
+  </style>
+</head>
+<body>
+  <div style="text-align:center;">
+    <div id="score" style="margin-bottom:5px;">Score: 0</div>
+    <div id="highScore" style="margin-bottom:10px; font-size:14px;">High Score: 0</div>
+    <canvas id="game" width="400" height="400"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const grid = 20;
+    let snake = [{ x: 160, y: 160 }];
+    let dx = grid;
+    let dy = 0;
+    let apple = { x: 320, y: 320 };
+    let score = 0;
+    let highScore = localStorage.getItem("snakeHighScore") || 0;
+    document.getElementById("highScore").innerText = "High Score: " + highScore;
+    let speed = 150;
+    let gameLoop;
+    let isGameOver = false;
+    let isPaused = false;
+
+    function draw() {
+      if (isGameOver) return;
+
+      if (isPaused) {
+        drawPause();
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      if (head.x < 0) head.x = canvas.width - grid;
+      if (head.x >= canvas.width) head.x = 0;
+      if (head.y < 0) head.y = canvas.height - grid;
+      if (head.y >= canvas.height) head.y = 0;
+
+      snake.unshift(head);
+
+      if (head.x === apple.x && head.y === apple.y) {
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem("snakeHighScore", highScore);
+          document.getElementById("highScore").innerText = "High Score: " + highScore;
+        }
+
+        apple.x = Math.floor(Math.random() * 20) * grid;
+        apple.y = Math.floor(Math.random() * 20) * grid;
+
+        if (speed > 50) {
+          speed -= 10;
+          clearInterval(gameLoop);
+          gameLoop = setInterval(draw, speed);
+        }
+      } else {
+        snake.pop();
+      }
+
+      ctx.fillStyle = "red";
+      ctx.fillRect(apple.x, apple.y, grid - 1, grid - 1);
+
+      ctx.fillStyle = "#0f0";
+      snake.forEach((part, index) => {
+        ctx.fillRect(part.x, part.y, grid - 1, grid - 1);
+
+        for (let i = index + 1; i < snake.length; i++) {
+          if (part.x === snake[i].x && part.y === snake[i].y) {
+            gameOver();
+          }
+        }
+      });
+    }
+
+    let blink = true;
+    setInterval(() => blink = !blink, 500);
+
+    function drawPause() {
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (blink) {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = "#0f0";
+        ctx.font = "28px monospace";
+        ctx.fillText("PAUSADO", canvas.width / 2, canvas.height / 2 - 10);
+
+        ctx.font = "14px monospace";
+        ctx.fillText("Pressione ESPAÇO", canvas.width / 2, canvas.height / 2 + 30);
+
+        ctx.textAlign = "start";
+        ctx.textBaseline = "alphabetic";
+      }
+    }
+
+    function gameOver() {
+      isGameOver = true;
+      clearInterval(gameLoop);
+
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (blink) {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.fillStyle = "#0f0";
+        ctx.font = "30px monospace";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 10);
+
+        ctx.font = "16px monospace";
+        ctx.fillText("Pressione ENTER", canvas.width / 2, canvas.height / 2 + 30);
+
+        ctx.textAlign = "start";
+        ctx.textBaseline = "alphabetic";
+      }
+    }
+
+    function resetGame() {
+      snake = [{ x: 160, y: 160 }];
+      dx = grid;
+      dy = 0;
+      score = 0;
+      speed = 150;
+      document.getElementById("score").innerText = "Score: 0";
+      isGameOver = false;
+      isPaused = false;
+      document.getElementById("score").innerText = "Score: 0";
+
+      clearInterval(gameLoop);
+      gameLoop = setInterval(draw, speed);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" && dx === 0) {
+        dx = -grid; dy = 0;
+      } else if (e.key === "ArrowUp" && dy === 0) {
+        dx = 0; dy = -grid;
+      } else if (e.key === "ArrowRight" && dx === 0) {
+        dx = grid; dy = 0;
+      } else if (e.key === "ArrowDown" && dy === 0) {
+        dx = 0; dy = grid;
+      } else if (e.key === " ") {
+        isPaused = !isPaused;
+      } else if (e.key === "Enter" && isGameOver) {
+        resetGame();
+      }
+    });
+
+    gameLoop = setInterval(draw, speed);
+  </script>
+</body>
+</html>
